@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vetoable: change control for AI agents</title>
+<meta name="description" content="Vetoable is change control for AI agents in .NET apps. An assistant makes a suggestion, people see exactly what will change and approve, and only that is applied through your own code. Every step is recorded. Open source (MIT), preview.">
+<link rel="canonical" href="https://vetoable.dev/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vetoable">
+<meta property="og:url" content="https://vetoable.dev/">
+<meta property="og:title" content="Vetoable: change control for AI agents">
+<meta property="og:description" content="AI agents suggest changes to business data. People see exactly what will change and approve. Only that is applied, through your application's own code.">
+<meta property="og:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="A suggestion card in Vetoable inside Microsoft's eShop sample: what will change, before and after, waiting for approval">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=launch7">
+<script>document.documentElement.classList.add('js')</script>
+<script src="site-config.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#top" aria-label="Vetoable, home"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="26" fill="#b0106a"/><g transform="translate(15.6 26) scale(1.9)" fill="#fff"><path d="M0 11.5h12.5L22 28.7 15.6 40z"/><path d="M37.8 0h12.3L28.3 40H15.6z"/></g></svg><span>Veto<span class="able">able</span></span></a>
+    <nav class="menu" aria-label="Main">
+      <a href="#how">How it works</a><a href="#use-cases">Use cases</a><a href="#platform">Platform</a><a href="#security">Security</a><a href="developers.html">For developers</a><a href="#pricing">Free and Pro</a><a href="pro.html">Pro</a><a href="#roadmap">Roadmap</a><a class="gh" href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+    </nav>
+    <details class="mnav">
+      <summary>Menu</summary>
+      <nav class="panel" aria-label="Main, small screens">
+        <a href="#how">How it works</a><a href="#use-cases">Use cases</a><a href="#platform">Platform</a><a href="#security">Security</a><a href="#install">Install</a><a href="developers.html">For developers</a><a href="#pricing">Free and Pro</a><a href="pro.html">Pro</a><a href="#roadmap">Roadmap</a><a href="#partners">Design partners</a><a href="#faq">FAQ</a><a href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="band hero-band" id="top" style="padding-top:0"><div class="wrap hero">
+  <div>
+    <a class="status" href="#roadmap"><span class="dot" aria-hidden="true"></span><b>0.1.0-preview.1 for .NET</b><span>not for production yet</span></a>
+    <p class="category">Change control for AI agents</p>
+    <h1><span class="nw">Let your agents act.</span> <span class="nw">Keep the final say.</span></h1>
+    <p class="tagline">Agents suggest. People approve.</p>
+    <p class="lede">With Vetoable, an AI assistant never changes your business data on its own. It makes a suggestion. Vetoable runs it through your application’s own code as a dry run, shows people what would change in business terms, and applies exactly what they approve. Every step goes into a tamper-evident log.</p>
+    <div class="actions"><a class="btn primary" href="#watch">Watch the demo</a><a class="btn" href="#install">Install the preview</a></div>
+    <p class="note">Open source (MIT). A pre-release by one developer. Runs inside your application; your data stays in your database.</p>
+  </div>
+
+  <figure class="art">
+    <div class="talk" role="img" aria-label="Illustration with sample data: Priya asks the Catalog assistant to restock a watch; the assistant makes a suggestion; the suggestion waits for one more approval">
+      <p class="msg" aria-hidden="true"><span class="who">Priya</span>Top up the GPS watch before the weekend?</p>
+      <div class="voice" aria-hidden="true"><span class="spark">✦</span><div><p>I suggested raising stock from 100 to 200, the maximum. It needs one more person to approve.</p><p class="work">Checked the catalog · 3 steps ▸</p></div></div>
+      <article class="vc" aria-hidden="true">
+        <header>
+          <p class="t">Restock · Adventurer GPS Watch <span class="key">· #99</span></p>
+          <p class="why">Adventurer GPS Watch sells fast ahead of the weekend; top up stock to the 200-unit maximum to avoid running out.</p>
+          <p class="meta"><b>Priya</b> · via <span class="ai">✦</span> <b>Catalog assistant</b> · 2 min ago</p>
+        </header>
+        <p class="sec">What will change</p>
+        <div class="scroll"><table class="diff">
+          <thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead>
+          <tbody><tr><td>Available stock</td><td class="was">100</td><td class="now">200</td></tr></tbody>
+        </table></div>
+        <footer>
+          <p class="say"><b>Waiting for approval</b> — 1 more person needs to approve</p>
+          <div class="acts"><span class="vbtn ok">Approve <kbd>A</kbd></span><span class="vbtn no">Reject… <kbd>R</kbd></span></div>
+        </footer>
+      </article>
+    </div>
+    <figcaption>Illustration with sample data, drawn from the suggestion card in the eShop demo.</figcaption>
+  </figure>
+</div></section>
+
+<div class="facts" role="region" aria-label="Key facts"><div class="in">
+  <div class="fact"><b>Runs inside your app</b><span>A library in your process, not a hosted service.</span></div>
+  <div class="fact"><b>Your data stays yours</b><span>Changes, approvals and the log live in your database. No cloud, no telemetry.</span></div>
+  <div class="fact"><b>Open source</b><span>The core is under the MIT licence.</span></div>
+  <div class="fact"><b>.NET 10 and EF Core</b><span>SQLite, PostgreSQL and SQL Server. Windows, macOS and Linux.</span></div>
+</div></div>
+<div class="works" aria-label="Works with"><span>Works with</span><b>.NET 10</b><b>EF Core</b><b>ASP.NET Core</b><b>Blazor</b><b>Model Context Protocol</b><b>Microsoft Agent Framework</b><b>Microsoft.Extensions.AI</b></div>
+
+<section class="band tight watch" id="watch" aria-labelledby="watch-h"><div class="wrap">
+  <h2 id="watch-h">See it inside a real app</h2>
+  <p class="sub">Microsoft’s eShop sample, with Vetoable added. Priya asks the built-in assistant to cut the price of a watch that isn’t selling. Marcus sees exactly what will change, asks the assistant a question, and approves; Nora gives the second approval. Only then does the price change.</p>
+  <figure class="slot">
+    <video controls playsinline preload="none" poster="media/eshop-poster.png" width="1280" height="720">
+      <source src="media/eshop-90s.webm" type="video/webm">
+      Your browser can't play this video. The steps are described below in "How it works".
+    </video>
+    <figcaption>Vetoable inside Microsoft’s eShop — under 3 minutes</figcaption>
+  </figure>
+  <div class="earlier">
+    <h3>Also: a refund in the sandbox app, under a minute</h3>
+    <figure class="video">
+      <video controls muted playsinline preload="metadata" poster="media/sandbox-story-poster.png" width="1280" height="720">
+        <source src="media/sandbox-story-captions.webm" type="video/webm">
+        Your browser can't play this video. The steps are described below in "How it works".
+      </video>
+    </figure>
+  </div>
+</div></section>
+
+<section class="band tight" id="install" aria-labelledby="install-h"><div class="wrap">
+  <p class="eyebrow">Install</p>
+  <h2 id="install-h">Try it in your own app.</h2>
+  <p class="sub">This is a pre-release by one developer, not for production yet. It needs .NET 10 or later and an ASP.NET Core app on EF Core 10 or 11 that signs people in. Run these in your web project folder. Then <code>vetoable init</code> adds the first line to Program.cs, makes warning VET010 a build error in your .csproj, and starts your app once in Development to write suggestions into <code>vetoable.suggested.json</code>. Nothing in that file is on: your app reads only <code>vetoable.json</code>.</p>
+  <div class="g2">
+    <div>
+      <p class="codehead" id="install-cmd-h">Install</p>
+      <div class="codebox">
+<pre id="install-cmd" tabindex="0" aria-labelledby="install-cmd-h">dotnet add package Vetoable.EntityFrameworkCore --prerelease
+dotnet add package Vetoable.AspNetCore --prerelease
+dotnet tool install --global Vetoable.Cli --prerelease      # the `vetoable` command (step 4)</pre>
+        <button type="button" class="copy" data-copy="install-cmd" data-event="copy-install" aria-describedby="copy-status">Copy install command</button>
+        <span class="sr" id="copy-status" role="status" aria-live="polite"></span>
+      </div>
+      <p class="muted" style="margin-top:20px">The first release is <code>0.1.0-preview.1</code>. While Vetoable is in preview, every command needs <code>--prerelease</code>; to pin the release, write <code>--version 0.1.0-preview.1</code> in its place. The packages are on <a href="https://www.nuget.org/packages/Vetoable.EntityFrameworkCore">NuGet</a>. The <a href="https://github.com/vetoable/vetoable#your-first-approved-change-about-10-minutes">README</a> walks through the first steps. <a href="developers.html">For developers: the quick start, limits and requirements on one page.</a> No app at hand? <a href="developers.html#try-it">Run the demo shop from the repository.</a> Prefer to let your coding assistant do it? <a href="ai-setup-prompt.html">The AI setup prompt.</a></p>
+    </div>
+    <div>
+      <p class="codehead">First steps: mark a method</p>
+<pre tabindex="0">public sealed class CatalogService(ShopContext db)
+{
+    [AgentAction(&quot;catalog.price&quot;, Label = &quot;Price&quot;, Category = ActionCategory.Money)]
+    public async Task ChangePrice(int productId, decimal price, string? reason = null, CancellationToken ct = default)
+    {
+        var product = await db.Products.SingleAsync(p =&gt; p.Id == productId, ct);
+        product.Price = price;
+        await db.SaveChangesAsync(ct);
+    }
+}</pre>
+      <p class="codehead" style="margin-top:20px">then add these to Program.cs</p>
+<pre tabindex="0">builder.Services.AddScoped&lt;CatalogService&gt;();
+builder.Services.AddVetoable&lt;ShopContext&gt;(v =&gt; v.AddActions&lt;CatalogService&gt;());
+builder.Services.AddAuthorization(o =&gt; o.AddPolicy(&quot;vetoable:staff&quot;, p =&gt; p.RequireRole(&quot;staff&quot;)));
+
+var app = builder.Build();
+app.MapVetoable();          // the API, under /vetoable/
+app.MapVetoableConsole();   // the page people use: /vetoable</pre>
+      <p class="note">Then open <code>/vetoable</code>: an inbox of what waits for you, and a history.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="problem"><div class="wrap">
+  <p class="eyebrow">The problem</p>
+  <h2>Letting an agent answer is one decision. Letting it change data is another.</h2>
+  <p class="sub">The moment an agent should issue a refund, raise a credit limit or update a customer record, the same questions come up: what exactly will it change, who signs off, and how do we take it back? Today’s options answer only part of that.</p>
+  <div class="cols">
+    <div><h3>Approving the tool call</h3><p>Shows what the agent wants to call and with which arguments. Not what will change in your data, and nothing to take back afterwards.</p></div>
+    <div><h3>Giving agents the tables</h3><p>Fast, and it skips the business rules your application enforces: validation, limits, notifications, side effects.</p></div>
+    <div><h3>Building it in-house</h3><p>Dry runs, readable diffs, maker-checker, an audit trail and a way to take changes back, done right for every process. That is a platform, not a feature.</p></div>
+  </div>
+  <p class="position">Gateways decide which tools an agent may call. <b>Vetoable decides which data changes become real.</b></p>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <p class="eyebrow">How it works</p>
+  <h2>Nothing changes until people say so.</h2>
+  <p class="sub">Every change an agent wants to make is rehearsed through your business code, reviewed in business terms, and applied only as approved.</p>
+  <div class="how">
+    <ol class="stops">
+      <li><svg class="il step" viewBox="0 0 108 72" aria-hidden="true" focusable="false"><path class="soft" d="M6 58H102"/><circle class="fillink" cx="22" cy="58" r="3.5"/><path class="dash" d="M22 58c16 0 14-32 34-32h14"/><circle class="ring" cx="78" cy="26" r="6"/></svg><div><span class="n">01 · PROPOSE</span><h3>The agent asks</h3><p>It calls one of your methods, say IssueRefund. Vetoable runs it in a transaction, records what it would write, and rolls back. Emails and calls to other systems wait.</p></div></li>
+      <li><svg class="il step" viewBox="0 0 108 72" aria-hidden="true" focusable="false"><path class="soft" d="M6 58H102"/><path d="M14 58c14 0 12-32 30-32h4"/><circle class="ring" cx="54" cy="26" r="6"/><path d="M68 12v30M84 12v30M68 16h16"/><path class="soft dash" d="M90 26h10"/></svg><div><span class="n">02 · REVIEW</span><h3>People see the change</h3><p>Rows and fields, before and after, plus the planned emails. Each change needs its approvers, and the author never approves their own.</p></div></li>
+      <li><svg class="il step" viewBox="0 0 108 72" aria-hidden="true" focusable="false"><path d="M6 58H102"/><path class="soft" d="M30 10v26M46 10v26"/><path d="M12 22h46c14 0 14 36 30 36"/><circle class="dot" cx="88" cy="58" r="6"/></svg><div><span class="n">03 · APPLY</span><h3>Exactly what was approved</h3><p>Vetoable runs it again and saves only if it writes the same thing people approved. If the data moved on meanwhile, the suggestion is marked out of date instead.</p></div></li>
+      <li><svg class="il step" viewBox="0 0 108 72" aria-hidden="true" focusable="false"><path d="M6 58H102"/><circle class="ring" cx="82" cy="58" r="5"/><path class="dash" d="M77 54c-6-26-40-26-44 0"/><path d="M27 48l6 7 6-7"/></svg><div><span class="n">04 · TAKE BACK</span><h3>Taking it back, on the record</h3><p>Taking back is a new suggestion, reviewed the same way, that never overwrites a later edit. If the original already sent an email or called another system, your app declares the take-back action. Every step is logged.</p></div></li>
+    </ol>
+    <div class="example">
+      <p class="label">What a reviewer sees</p>
+  <figure class="figure">
+            <article class="vc" aria-label="Illustration: a refund suggestion from the support assistant, waiting for approval">
+          <header>
+            <p class="t">Refund · Order 10250</p>
+            <p class="why">The parcel arrived damaged; refund 50.00 of the order.</p>
+            <p class="meta">Asked by <b>Sam</b> · via <span class="ai">✦</span> <b>Support assistant</b> · 2 min ago</p>
+          </header>
+          <p class="sec">What will change</p>
+          <div class="scroll"><table class="diff">
+            <caption class="sr">What would change if approved</caption>
+            <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+            <tbody>
+              <tr class="rowhead"><td colspan="3">Order<span class="key">#10250</span></td></tr>
+              <tr><td>Refunded</td><td class="was">0.00</td><td class="now">50.00</td></tr>
+              <tr><td>Status</td><td class="was">Shipped</td><td class="now">Partly refunded</td></tr>
+              <tr class="rowhead"><td colspan="3">New refund</td></tr>
+              <tr><td>Amount</td><td>—</td><td class="now">50.00</td></tr>
+              <tr><td>Reason</td><td>—</td><td class="now">Arrived damaged</td></tr>
+            </tbody>
+          </table></div>
+          <div class="effect">After it’s applied: email the customer about the refund.</div>
+          <footer>
+            <p class="say"><b>Waiting for approval</b> · 0 of 1 approvals · it moves money</p>
+            <div class="acts" aria-hidden="true"><span class="vbtn ok">Approve <kbd>A</kbd></span><span class="vbtn no">Reject… <kbd>R</kbd></span></div>
+          </footer>
+        </article>
+        <figcaption>Illustration with sample data.</figcaption>
+      </figure>
+    </div>
+  </div>
+  <p class="analogy"><b>If you write software, think of code review, but for business data.</b> The agent never gets direct write access. It gets a way to ask, and your people keep the final say.</p>
+</div></section>
+
+<section class="band" id="use-cases"><div class="wrap">
+  <p class="eyebrow">Use cases</p>
+  <h2>Built for processes where a wrong change is expensive.</h2>
+  <p class="sub">Wherever an agent could save hours but a mistake costs money, trust or a regulator’s attention. These are illustrations of the pattern, not customer stories.</p>
+  <div class="g3">
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle cx="22" cy="34" r="13"/><circle class="dot" cx="22" cy="34" r="3.5"/><path d="M44 30c2-12-8-22-20-21"/><path d="M29 4l-5 5 5 5"/></svg><h3>Refunds and payments</h3><p>An agent reads the complaint and the order, then proposes the refund. A manager sees the amount, the order’s new status and the email the customer will get.</p><p class="ex"><b>Note:</b> Vetoable never moves money. Your own code does, and only after approval.</p></div>
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><path d="M8 46h40"/><path d="M14 46V36M26 46V28M38 46V20"/><circle class="dot" cx="38" cy="12" r="4"/></svg><h3>Credit and risk</h3><p>An agent proposes a new credit limit or a hold on an account. Two people from credit approve; the requester never can.</p><p class="ex"><b>Example:</b> “Credit limit, Northwind Traders: 10,000 → 15,000.”</p></div>
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><path d="M14 6h20l8 8v36H14z"/><path d="M34 6v8h8"/><path class="soft" d="M20 24h16M20 31h16M20 38h8"/><circle class="dot" cx="38" cy="42" r="4.5"/></svg><h3>Insurance claims</h3><p>An agent prepares claim decisions, such as closing claims with missing documents. Adjusters review each change before any letter goes out.</p><p class="ex"><b>Why it matters:</b> an adjuster sees and approves each decision before it takes effect, and the log records who did.</p></div>
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><path d="M8 30L30 8h18v18L26 48z"/><circle class="dot" cx="39" cy="17" r="4"/></svg><h3>Pricing and catalog</h3><p>An agent proposes a supplier’s price increase across the catalog. The reviewer sees every affected product, old and new price, before anything is published.</p><p class="ex"><b>Why it matters:</b> one wrong number can be copied a thousand times.</p></div>
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><rect x="6" y="18" width="44" height="22" rx="8"/><circle class="fillink" cx="16" cy="29" r="2.4"/><circle class="fillink" cx="24" cy="29" r="2.4"/><circle class="fillink" cx="32" cy="29" r="2.4"/><circle class="dot" cx="42" cy="29" r="3.5"/></svg><h3>Personal data</h3><p>An agent handles customer record updates and requests. Fields you mark sensitive reach it only as ***, and it cannot filter or sort by them.</p><p class="ex"><b>Why it matters:</b> the agent works with the record without seeing what it should not.</p></div>
+    <div class="card case"><svg class="il spot" viewBox="0 0 56 56" aria-hidden="true" focusable="false"><circle class="fillink" cx="12" cy="10" r="3.5"/><circle class="ring" cx="44" cy="10" r="3.5"/><path d="M12 14c0 14 16 12 16 26"/><path class="dash" d="M44 14c0 14-16 12-16 26"/><circle class="dot" cx="28" cy="44" r="4.5"/></svg><h3>Changes made by people</h3><p>The same review works without any AI: four-eyes approval for sensitive edits, with a business diff, a log and take back.</p><p class="ex"><b>Why it matters:</b> one trail for every change, by a person or an agent.</p></div>
+  </div>
+  <div class="roles">
+    <div><h3>For engineering</h3><p>Add a few lines to your app. No change to your classes, your model or your migrations. Take the lines out and the app runs as before.</p></div>
+    <div><h3>For operations</h3><p>Hand routine work to agents and review it in the words of your business: orders, refunds, limits, not tables and JSON.</p></div>
+    <div><h3>For risk and compliance</h3><p>A record of who proposed, who approved, what changed and, where a person gave one, why, with maker-checker and take back built in.</p></div>
+  </div>
+</div></section>
+
+<section class="band alt" id="platform"><div class="wrap">
+  <p class="eyebrow">Platform</p>
+  <h2>One review path for every agent and every app.</h2>
+  <p class="sub">Vetoable sits between your agents and your application. It adds review to whatever agent stack you use, and it does not replace any of it.</p>
+  <p class="status-line">Everything below is in the preview, 0.1.0-preview.1 for .NET. It is a pre-release by one developer and is not for production yet.</p>
+  <div class="g3 list">
+    <div class="card"><div class="head"><h3>The library</h3></div><p>Dry run through your code, business diff, approvals, apply exactly what was approved, hash-chained audit log, outbox for emails and calls, take back. For EF Core apps.</p></div>
+    <div class="card"><div class="head"><h3>Semantic layer</h3></div><p>Built from your EF Core model at startup: business objects, relations, what fields mean and which actions exist. Agents ask for “orders of this customer”, not for joins.</p></div>
+    <div class="card"><div class="head"><h3>MCP tools for any agent</h3></div><p>Describe the model, query, read a record, propose a change. Agents can propose; they can never approve.</p></div>
+    <div class="card"><div class="head"><h3>Built-in agent</h3></div><p>For teams without an agent framework: one call runs an agent for a signed-in person, within limits you set. Works with any Microsoft.Extensions.AI model client.</p></div>
+    <div class="card"><div class="head"><h3>Approvals API</h3></div><p>Endpoints to list, approve, reject, apply and take back, plus a Blazor component, so people decide inside your app. A bridge to Microsoft Agent Framework approvals included.</p></div>
+    <div class="card"><div class="head"><h3>Windows for your pages</h3></div><p>The approval console at /vetoable, plus web components for your own pages, such as a bell for what waits for you and an assistant button. For React or Blazor.</p></div>
+  </div>
+
+  <div class="g2" style="margin-top:clamp(56px,6vw,88px)">
+    <div>
+      <h3 class="h3l">Agents see your business, not your tables.</h3>
+      <p class="muted">Setup is a few lines in Program.cs, and <code>vetoable init</code> adds the first for you. Everything else is optional and lives in one file, vetoable.json: descriptions, sensitive and hidden fields, which methods agents may propose, how many approvals, agent profiles.</p>
+      <ul class="checks">
+        <li>Safe by default: agents act only for a signed-in person, never with more rights than that person.</li>
+        <li>Sensitive values never reach the agent: they come back masked and cannot be used to filter or sort.</li>
+        <li>Rebuilt from your code on every start, so it never drifts from what your app really does.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="codehead">Program.cs: your own AddDbContext line stays as it is</p>
+<pre tabindex="0">builder.Services.AddScoped&lt;CatalogService&gt;();
+builder.Services.AddVetoable&lt;ShopContext&gt;(v =&gt; v.AddActions&lt;CatalogService&gt;());
+builder.Services.AddAuthorization(o =&gt; o.AddPolicy(&quot;vetoable:staff&quot;, p =&gt; p.RequireRole(&quot;staff&quot;)));
+
+var app = builder.Build();
+app.MapVetoable();          // the API, under /vetoable/
+app.MapVetoableConsole();   // the page people use: /vetoable</pre>
+      <p class="codehead" style="margin-top:20px">What an agent sees: describe_entity("Order")</p>
+<pre>{
+  "name": "Order",
+  "fields": {
+    "Refunded": "Refunded so far, never more than Total"
+  },
+  "actions": {
+    "refunds.issue": "Refund a customer for an order"
+  }
+}
+<span class="c">// Customer.Email is marked sensitive: "Email": "***"</span></pre>
+    </div>
+  </div>
+
+  <div style="margin-top:clamp(56px,6vw,88px)">
+    <h3 class="h3l">Why not just approve the tool call?</h3>
+    <p class="muted">Many agent frameworks can ask a person to approve a tool call, and that is useful. It answers a different question.</p>
+    <div class="scroll"><table class="t">
+      <thead><tr><th scope="col">What you need</th><th scope="col">Tool-call approval</th><th scope="col">Direct table access</th><th scope="col" class="us">Vetoable</th></tr></thead>
+      <tbody>
+        <tr><td>Goes through your business rules</td><td class="y">Yes</td><td class="n">No, it writes the tables</td><td class="us y">Yes</td></tr>
+        <tr><td>Shows what will change, before and after</td><td class="n">The call’s arguments</td><td class="n">No</td><td class="us y">Rows and fields</td></tr>
+        <tr><td>Applies only what was approved</td><td class="n">Runs whatever happens then</td><td class="n">No</td><td class="us y">Checked at apply</td></tr>
+        <tr><td>More than one approver, never the author</td><td class="n">Usually one yes</td><td class="n">No</td><td class="us y">Yes</td></tr>
+        <tr><td>Take back</td><td class="n">No</td><td class="n">No</td><td class="us y">As a reviewed change, within written limits</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div></section>
+
+<section class="band" id="security"><div class="wrap">
+  <p class="eyebrow">Security and oversight</p>
+  <h2>Designed so the rules hold by default.</h2>
+  <p class="sub">Each rule is a written design decision with tests behind it, not a setting someone can forget. Where a rule has a limit, we write the limit down too: <a href="security.html#limits">read the known limits (draft)</a>. The full list is in the repository: <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">docs/limits.md</a>.</p>
+  <div class="g3 list">
+    <div class="card"><h3>No change without people</h3><p>An agent can only propose. Nothing is written until the required approvers say yes, and the author can never approve their own change.</p></div>
+    <div class="card"><h3>Exactly what was approved</h3><p>At apply, the change runs again and is saved only if it writes the same rows and values people saw. A fingerprint of the diff is kept with every approval.</p></div>
+    <div class="card"><h3>Never more than the person</h3><p>An agent acts for a signed-in person, with no more than their rights and its own profile allow, including the row-level rules you declare.</p></div>
+    <div class="card"><h3>Nothing leaves early</h3><p>Emails and calls to other systems are planned during the dry run and sent only after apply. While an action runs, outgoing connections are stopped, except your database and HTTP reads from hosts you allow.</p></div>
+    <div class="card"><h3>A log you can verify</h3><p>Every suggestion, decision, apply and take-back goes to an append-only, hash-chained log. Checking the chain detects an edited entry, unless someone with database access rewrites everything after it.</p></div>
+    <div class="card"><h3>We cannot see your data</h3><p>Vetoable is a library inside your app, not a service. Nothing is sent to us. The code is open, so you can check that yourself.</p></div>
+  </div>
+
+  <div class="scroll" style="margin-top:clamp(48px,5vw,72px)"><table class="t">
+    <caption class="sr">Oversight and control requirements, what each asks for, what a reviewer will see in an app that uses Vetoable, and what stays with you</caption>
+    <thead><tr><th scope="col">Requirement</th><th scope="col">What it asks, in plain words</th><th scope="col">What a reviewer will see</th><th scope="col">What stays with you</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj">EU AI Act</a>, Article 14(4)(d) and Article 26(2): human oversight</td>
+        <td>Applies to high-risk AI systems only. The system must be provided so that the people overseeing it can “disregard, override or reverse” its output, and the deployer must assign oversight to people with “the necessary competence, training and authority”.</td>
+        <td>For data changes an agent proposes through Vetoable, a reviewer will see that nothing is written until the required people approve, that people see the diff first and can reject, and that an applied change can be taken back through a new change that people approve. Agents have no approve tool. <a href="https://github.com/vetoable/vetoable/blob/main/docs/adr/0001-changeset-core.md">ADR 0001, rules R1 to R3</a>, <a href="https://github.com/vetoable/vetoable/blob/main/docs/adr/0009-undo.md">ADR 0009</a></td>
+        <td>Deciding whether your system is high-risk (a legal question). Choosing and training the approvers. Everything the agent does outside Vetoable. The rest of Article 14, including understanding the system’s limits, automation bias and a way to stop the system. Take back has written limits: for example, a sent email cannot be called back.</td>
+      </tr>
+      <tr>
+        <td><a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj">EU AI Act</a>, Article 12(1) and Article 26(6): logs</td>
+        <td>Applies to high-risk AI systems only. The system must “technically allow for the automatic recording of events (logs)”, and the deployer keeps the logs under its control for “at least six months”.</td>
+        <td>For the oversight part of that record, a reviewer will see every suggestion, decision, apply and take back in an append-only, hash-chained log in your own database, written in the same transaction as the step itself. A check finds an edited entry, and an auditor role can export the log. <a href="https://github.com/vetoable/vetoable/blob/main/docs/adr/0001-changeset-core.md">ADR 0001, rule R7</a>, <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">Limits</a></td>
+        <td>Logging the rest of the AI system (model inputs and outputs, other tools). How long you keep the log, backups and who has access to the database: Vetoable sets no retention period. Someone with write access to the database who rewrites the whole chain is not detected by the chain alone.</td>
+      </tr>
+      <tr>
+        <td><a href="https://www.govinfo.gov/content/pkg/PLAW-107publ204/html/PLAW-107publ204.htm">Sarbanes-Oxley Act</a> (United States), Section 404, with <a href="https://www.ecfr.gov/current/title-17/section-240.13a-15">SEC Rule 13a-15(f)</a> and <a href="https://pcaobus.org/oversight/standards/auditing-standards/details/AS2110">PCAOB AS 2110</a>, paragraph B4</td>
+        <td>Applies to companies that file reports with the US SEC. Management assesses internal control over financial reporting every year. That control includes assurance that money moves “only in accordance with authorizations of management”. Auditors look at IT risks such as “unauthorized changes to data in master files”. The Act names no tools and does not mention AI agents.</td>
+        <td>For data changes made through Vetoable, a reviewer will see that whoever asks for a change can never approve it, that changes marked as money need two approvals by default, that only the approved diff is applied, and that each step is logged with who did it and when. <a href="https://github.com/vetoable/vetoable/blob/main/docs/adr/0001-changeset-core.md">ADR 0001, rules R2, R3 and R7</a>, <a href="https://github.com/vetoable/vetoable/blob/main/docs/reference/vetoable-json.md">vetoable.json reference</a></td>
+        <td>Deciding which data and processes are in scope. Changes made outside Vetoable: direct database access, scripts, deployments, other code paths. Who gets approver rights, and reviewing them. The management assessment and the audit themselves.</td>
+      </tr>
+    </tbody>
+  </table></div>
+  <p class="fine">Scope and dates, as of December 2026. The EU AI Act rows apply to high-risk AI systems under the Act; whether your system is one is a legal question, and many business applications with an assistant fall outside the Annex III list. For Annex III systems these obligations apply from 2 December 2027 (Regulation (EU) 2024/1689 as amended by <a href="https://eur-lex.europa.eu/eli/reg/2026/1744/oj">Regulation (EU) 2026/1744</a>). Vetoable 0.1.0-preview.1 is a preview and is not for production yet. Vulnerability reports go through GitHub’s private vulnerability reporting on the repository. <a href="security.html">Security at Vetoable (draft)</a></p>
+  <p class="fine">A reviewer here is whoever examines your controls: an auditor or a risk officer. This is not legal advice, and nothing on this page is a guarantee of compliance. Vetoable is a tool; it does not make a system compliant. Compliance depends on how you use it and on your own controls.</p>
+</div></section>
+
+<section class="band alt" id="pricing"><div class="wrap">
+  <p class="eyebrow">Free core and Pro</p>
+  <h2>Everything about safety is free.</h2>
+  <p class="sub">The core is under the MIT licence. A version released under MIT stays under MIT. Pro is a separate paid package for teams. It is planned and not available yet.</p>
+  <div class="plans">
+    <div class="plan main"><h3>Core</h3><div class="price">Free <span>· MIT license</span></div><ul><li>Suggest, dry run, business diff, approve, apply, take back</li><li>The console at /vetoable and the windows for your pages</li><li>Hash-chained audit log, its check and its export</li><li>MCP tools and the built-in assistant</li><li>The review record: how the assistant is doing</li></ul><a class="btn primary" href="https://github.com/vetoable/vetoable" data-event="repo-link">View the repository</a></div>
+    <div class="plan"><h3>Pro</h3><div class="price">Planned, not available yet <span>· a separate paid package</span></div><ul><li>Lessons from reviews</li><li>Automatic safeguards</li><li>Drafts from rejection reasons</li></ul><a class="btn" href="pro.html">Pro: what is planned</a></div>
+  </div>
+  <p class="fine">Pro is our current intent and may change before it is on sale. The planned price is on the <a href="pro.html#price">Pro page</a>; it is not final.</p>
+</div></section>
+
+<section class="band" id="roadmap"><div class="wrap">
+  <p class="eyebrow">Roadmap</p>
+  <h2>What is here, what is in progress, what is planned.</h2>
+  <p class="sub">We start where the risk is concrete: inside one .NET application. The order reflects our plan today; none of it is a dated commitment.</p>
+  <div class="road">
+    <div class="lane cur"><h3>Now</h3><p class="when">0.1.0-preview.1 for .NET: a preview, not for production yet</p><ul>
+      <li>Suggest, review, apply, take back<span>Dry run through your code; apply exactly what was approved</span></li>
+      <li>Semantic layer and MCP tools<span>Agents see business objects; sensitive values masked</span></li>
+      <li>Built-in agent and Agent Framework bridge</li>
+      <li>Approvals API and Blazor component</li>
+      <li>Hash-chained audit log, outbox, row-level rights</li>
+      <li>Windows for your pages<span>The console and web components, for React or Blazor</span></li>
+    </ul></div>
+    <div class="lane"><h3>In progress</h3><p class="when">Not supported today</p><ul>
+      <li>Pro<span>Lessons from reviews, automatic safeguards, drafts from rejection reasons</span></li>
+    </ul></div>
+    <div class="lane"><h3>Planned</h3><p class="when">Our intent, not a commitment</p><ul>
+      <li>Owned collections and JSON columns on the card<span>Today an action that writes one is refused</span></li>
+      <li>Field-level rights for approvers<span>Today rights are per kind of record and per row</span></li>
+      <li>The assistant’s hourly limit counted in the database<span>Today it is counted in memory, per process</span></li>
+      <li>Entity Framework 6, then .NET Framework 4.8<span>Next after the first release</span></li>
+    </ul></div>
+  </div>
+  <p class="note">Need something else first? Tell us in the <a href="https://github.com/vetoable/vetoable/issues">repository’s issues</a>, or write to <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a>.</p>
+</div></section>
+
+<section class="band partner" id="partners"><div class="wrap">
+  <div class="partner-head"><div>
+  <p class="eyebrow">Design partners</p>
+  <h2>Shape Vetoable with us.</h2>
+  <p class="sub">With the first preview, we work closely with a small number of teams that want agents to do real work in a .NET application, in processes where every change has to be right. You bring a real process; we work on it with you.</p>
+  </div><svg class="il " viewBox="0 0 280 200" aria-hidden="true" focusable="false"><circle class="fillink" cx="24" cy="52" r="5"/><circle class="ring" cx="24" cy="148" r="5"/><path d="M29 52c62 0 64 48 118 48"/><path class="dash" d="M29 148c62 0 64-48 118-48"/><path d="M160 100H256" stroke-width="3"/><circle class="dot" cx="152" cy="100" r="9"/></svg></div>
+  <div class="give">
+    <div><h3>What you get</h3><p>Direct access to the developer building Vetoable, early access to new capabilities, and a real say in what Pro becomes.</p></div>
+    <div><h3>What we ask</h3><p>A process where you would like an agent to act, honest feedback, and time to try the preview as it develops.</p></div>
+    <div><h3>Good fit</h3><p>An ASP.NET Core application on EF Core, in finance, lending, insurance, commerce or operations, with changes someone must sign off.</p></div>
+  </div>
+  <p class="lede" style="max-width:40em">The first preview is out, and the design partner programme is open. Write to us at <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a> and tell us about your process.</p>
+  <div class="actions"><a class="btn primary" href="mailto:hello@vetoable.dev">Write to us</a><a class="btn" href="#faq">Read the FAQ</a></div>
+</div></section>
+
+<section class="band faq" id="faq"><div class="wrap">
+  <p class="eyebrow">FAQ</p>
+  <h2>Questions teams ask.</h2>
+  <details><summary>Is it ready for production?</summary><p>Not yet. 0.1.0-preview.1 is a pre-release by one developer, meant for evaluation and design partners first. We will say clearly when that changes.</p></details>
+  <details><summary>What if the agent is tricked by a prompt injection?</summary><p>It can still only propose. The change runs through your own business code, so your rules refuse what is not allowed, and people see the exact diff before anything is written. A tricked agent produces a suggestion someone can reject.</p></details>
+  <details><summary>Do you see our data?</summary><p>No. Vetoable runs inside your app and keeps everything in your own database: the changes, the approvals and the audit log. It has no cloud service and sends nothing to us. One thing to know: if your agent uses a hosted AI model, that model sees what the agent reads. That is your choice of model; Vetoable helps by masking the values of fields you mark sensitive, so they never reach it.</p></details>
+  <details><summary>Does Vetoable move money or send emails itself?</summary><p>No. Your application’s code does. Vetoable decides when it runs and checks that it does exactly what was approved. Emails and calls to other systems are planned during the dry run and delivered only after apply. <a href="side-effects.html">How to write such an action.</a></p></details>
+  <details><summary>What happens if the data changes while a change waits for approval?</summary><p>The suggestion is marked out of date and not applied, because it would no longer do exactly what people approved. Values many actions update, such as balances or running totals, can make parallel suggestions go out of date. Keeping such totals per item avoids it. This is the price of applying only what was approved, not a bug.</p></details>
+  <details><summary>Do I have to change my classes or migrations?</summary><p>No. You add a few lines in Program.cs. Vetoable keeps its own tables in its own schema and never appears in your migrations. Rules live in one file, vetoable.json.</p></details>
+  <details><summary>Does it replace my agent framework?</summary><p>No. It adds review to whatever you use: MCP tools for any agent, a bridge to Microsoft Agent Framework approvals, or the built-in agent if you have none.</p></details>
+  <details><summary>Is this version control for databases?</summary><p>No. Vetoable does not branch your database. A suggestion is a dry run of your own code, and applying it runs your code again. Code review is only an analogy for how people look at a suggestion.</p></details>
+  <details><summary>Does it work with .NET Framework or EF6?</summary><p>Not today. Supported today: .NET 10 with EF Core 10, and .NET 11 with EF Core 11. If you run .NET Framework and would use it, tell us on the <a href="pro.html#form">Pro form</a> or write to <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a>.</p></details>
+  <details><summary>What about other languages?</summary><p>Vetoable is a .NET library today, and we do not promise other languages. If you need one, write to <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a> and tell us which.</p></details>
+  <details><summary>How do I get help?</summary><p>Write to <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a>. We answer in writing, usually within one working day.</p></details>
+</div></section>
+
+</main>
+
+<footer>
+  <div class="foot">
+    <div><a class="brand" href="#top"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="26" fill="#b0106a"/><g transform="translate(15.6 26) scale(1.9)" fill="#fff"><path d="M0 11.5h12.5L22 28.7 15.6 40z"/><path d="M37.8 0h12.3L28.3 40H15.6z"/></g></svg><span>Veto<span class="able">able</span></span></a><p class="about">Change control for AI agents. Agents suggest. People approve.</p><p class="about contact">We answer in writing, usually within one working day.<br><a href="mailto:hello@vetoable.dev" style="display:inline">hello@vetoable.dev</a></p></div>
+    <div><h4>Product</h4><a href="#how">How it works</a><a href="#use-cases">Use cases</a><a href="#platform">Platform</a><a href="#install">Install</a><a href="developers.html">For developers</a><a href="ai-setup-prompt.html">AI setup prompt</a><a href="side-effects.html">Actions with side effects</a><a href="#pricing">Free and Pro</a><a href="pro.html">Pro (planned)</a></div>
+    <div><h4>Trust</h4><a href="#security">Security and oversight</a><a href="security.html">Security at Vetoable (draft)</a></div>
+    <div><h4>Company</h4><a href="#roadmap">Roadmap</a><a href="#partners">Design partners</a><a href="#faq">FAQ</a><a href="eshop-trial.html">Article: the eShop trial</a><a href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a></div>
+    <div><h4>Legal</h4><a href="https://github.com/vetoable/vetoable/blob/main/LICENSE">MIT license</a><a href="privacy.html">Privacy</a><a href="fonts/OFL.txt">Font license</a></div>
+  </div>
+  <div class="legal"><span>© 2026 Vetoable</span><span>No cookies. <a href="privacy.html">Privacy note</a></span><span>Examples use sample data and fictional names.</span></div>
+</footer>
+
+<script src="site.js" defer></script>
+<script>
+{
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const rows=[...document.querySelectorAll('.example .diff tbody tr:not(.rowhead)')];let i=0;
+  setInterval(()=>{rows.forEach(r=>r.classList.remove('on'));rows[i++%rows.length].classList.add('on');},1600);
+}
+}
+</script>
+</body>
+</html>

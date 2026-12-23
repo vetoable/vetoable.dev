@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security at Vetoable (draft)</title>
+<meta name="description" content="How Vetoable is built to be trusted with business data: the rules it enforces, the threat model, the limits we have written down, and how to report a vulnerability. Draft.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://vetoable.dev/security.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Vetoable">
+<meta property="og:url" content="https://vetoable.dev/security.html">
+<meta property="og:title" content="Security at Vetoable (draft)">
+<meta property="og:description" content="The rules, the threat model, the limits we have written down, and how vulnerability reporting will work.">
+<meta property="og:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="A suggestion card in Vetoable inside Microsoft's eShop sample">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=launch7">
+<script src="site-config.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html" aria-label="Vetoable, home"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="26" fill="#b0106a"/><g transform="translate(15.6 26) scale(1.9)" fill="#fff"><path d="M0 11.5h12.5L22 28.7 15.6 40z"/><path d="M37.8 0h12.3L28.3 40H15.6z"/></g></svg><span>Veto<span class="able">able</span></span></a>
+    <nav class="menu" aria-label="Main">
+      <a href="index.html#how">How it works</a><a href="index.html#platform">Platform</a><a href="developers.html">For developers</a><a href="security.html" aria-current="page">Security</a><a href="index.html#roadmap">Roadmap</a><a class="gh" href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a><a href="pro.html">Pro</a>
+    </nav>
+    <details class="mnav">
+      <summary>Menu</summary>
+      <nav class="panel" aria-label="Main, small screens">
+        <a href="index.html">Home</a><a href="developers.html">For developers</a><a href="#guarantees">Rules</a><a href="#threats">Threat model</a><a href="#limits">Known limits</a><a href="#report">Reporting</a><a href="https://github.com/vetoable/vetoable">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="band">
+<article class="doc">
+  <div class="draft" role="note"><b>Draft.</b> This page describes the preview, 0.1.0-preview.1, a pre-release by one developer. Details may change. More limits are listed in the repository, in <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">docs/limits.md</a>.</div>
+  <p class="eyebrow">Security at Vetoable</p>
+  <h1 style="font-size:clamp(36px,5vw,56px)">Built to sit between AI agents and your data.</h1>
+  <p class="lede">Vetoable decides whether a change an agent proposed reaches your database. A flaw here would matter, so we design for it from the start: rules that hold by default, a threat model, and limits written down rather than discovered by you.</p>
+
+  <nav class="toc" aria-label="On this page"><b>On this page</b><ol>
+    <li><a href="#principles">Principles</a></li>
+    <li><a href="#guarantees">What the library enforces</a></li>
+    <li><a href="#threats">Threat model, in brief</a></li>
+    <li><a href="#limits">Known limits</a></li>
+    <li><a href="#data">Your data</a></li>
+    <li><a href="#quality">How we check our work</a></li>
+    <li><a href="#report">Reporting a vulnerability</a></li>
+  </ol></nav>
+
+  <section id="principles">
+    <h2>Principles</h2>
+    <ul class="checks">
+      <li><b>Safe by default.</b> The protections are on without configuration. Loosening one is an explicit choice in your code or in vetoable.json.</li>
+      <li><b>Allow-lists, not deny-lists.</b> Data shapes, commands and outgoing calls that Vetoable does not understand are refused, not guessed at.</li>
+      <li><b>One path for every change.</b> Suggestions, approvals, apply and take back all go through the same service and the same checks, whether they come from an agent, a person or the API.</li>
+      <li><b>Every promise is a test or a written limit.</b> Design decisions are recorded in the repository; where a rule has a limit, the limit is written down next to it.</li>
+    </ul>
+  </section>
+
+  <section id="guarantees">
+    <h2>What the library enforces</h2>
+    <p>Each layer below stands on its own. A failure in one does not open the others.</p>
+    <ol class="layers">
+      <li><b>Agents can only propose</b><span>The tools an agent gets read and propose. None of them approves, applies or takes back. The approvals API refuses agent identities outright.</span></li>
+      <li><b>Never more than the person</b><span>An agent always acts for a signed-in person, with the intersection of that person’s rights and the agent’s profile. Row-level rules you declare apply to every agent read, every proposed and applied write, and every approval.</span></li>
+      <li><b>Sensitive values never reach the agent</b><span>Fields marked sensitive, and fields outside the semantic model, cannot be read, filtered, sorted, written or used to address a row by an agent. Refusals that depend on hidden data use one generic text.</span></li>
+      <li><b>The dry run is your code, in a transaction</b><span>A suggestion runs your own method inside a transaction that is rolled back. Writes that bypass the tracked path are detected or refused; unsupported setups are refused at startup.</span></li>
+      <li><b>Nothing leaves before approval</b><span>While an action runs, in the dry run and at apply, an outgoing connection or DNS lookup is stopped before it happens. Only your app’s own database and HTTP reads from hosts you declare with AllowHttpRead get through. Emails and calls to other systems go through an outbox: they are shown to approvers and delivered only after apply.</span></li>
+      <li><b>Maker-checker</b><span>The author of a change can never approve it. Each approver’s rights, including rows, are checked when they approve and again at apply.</span></li>
+      <li><b>Exactly what was approved</b><span>The diff is fingerprinted when the suggestion is made. At apply the action runs again, and the result is saved only if its fingerprint matches. Otherwise the suggestion is marked out of date and nothing is written.</span></li>
+      <li><b>A log that shows tampering</b><span>Every transition writes one audit entry in the same transaction, in an append-only, hash-chained log. Verifying the chain detects an edited, removed or re-linked entry. It does not detect someone with write access to the database who rewrites a whole chain consistently.</span></li>
+      <li><b>Taking back is a change too</b><span>Taking a change back is a new suggestion with its own diff and approvals. It never overwrites an edit made after the original. If the original already sent emails or called other systems, taking back is refused unless your app declares a taking-back action.</span></li>
+    </ol>
+  </section>
+
+  <section id="threats">
+    <h2>Threat model, in brief</h2>
+    <p>What we defend against, and how. The full analysis lives with the design decisions in the repository.</p>
+    <div class="scroll"><table class="t">
+      <thead><tr><th scope="col">Threat</th><th scope="col">Defence</th></tr></thead>
+      <tbody>
+        <tr><td>A prompt-injected or confused agent</td><td>It can only propose. Your business rules run in the dry run, and people see the exact diff before anything is written.</td></tr>
+        <tr><td>An agent reaching beyond its user</td><td>Rights are the intersection of the person and the agent profile, with row scope on reads, writes and approvals.</td></tr>
+        <tr><td>Leaking sensitive values to a model</td><td>Masked for agents; cannot be used to filter, sort or address rows; generic refusal texts.</td></tr>
+        <tr><td>Approving your own change</td><td>Refused by design, including when taking back.</td></tr>
+        <tr><td>Data changing between review and apply</td><td>Re-run and fingerprint comparison; a mismatch is out of date, never a silent apply.</td></tr>
+        <tr><td>Side effects before approval</td><td>Outgoing connections are stopped inside a run; emails and calls go only through the outbox, after apply.</td></tr>
+        <tr><td>A forged request from another site, with cookie sign-in</td><td>Every write to the API that carries no Bearer token must carry the header X-Vetoable-Request: 1. Without it the request is refused and nothing runs.</td></tr>
+        <tr><td>Two approvals racing to apply</td><td>Every state change is a compare-and-swap on a version, so two requests cannot both make the same step.</td></tr>
+        <tr><td>Editing the audit trail</td><td>Hash chain with verification, which reports a changed, removed or re-linked entry. A consistent rewrite of a whole chain is a known limit (below).</td></tr>
+        <tr><td>Approver without visibility</td><td>An approval is not accepted unless the approver may see every changed row.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="limits">
+    <h2>Known limits</h2>
+    <p>These are also written down in the repository, in <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">docs/limits.md</a> and in the design decisions; docs/limits.md has more than this page.</p>
+    <ul class="checks">
+      <li><b>Running totals can make suggestions go out of date.</b> Because only exactly what was approved is applied, a field that almost every action updates (a balance, a stock count, “refunded so far”) makes independent suggestions go out of date because of one another. This is the cost of applying only what was approved. Keeping such totals per item avoids it.</li>
+      <li><b>SQL Server has no after-the-fact check.</b> On PostgreSQL and SQLite the database itself confirms which rows a run changed. On SQL Server, Vetoable relies on blocking unexpected commands before they are sent, which it verifies at startup.</li>
+      <li><b>Some outgoing work is not seen.</b> While an action runs, in the dry run and at apply, outgoing connections and DNS lookups are stopped before they happen, except your app’s own database and HTTP reads from hosts declared with AllowHttpRead. Not seen: work handed off the action’s own flow, native clients, UDP without connect, named pipes, files and processes. Such work belongs in the outbox.</li>
+      <li><b>A stopped action can hold a thread.</b> When an action is stopped this way, its thread stays blocked until the app restarts. After 4 such cases, new suggestions are refused until a restart, and the health check shows it.</li>
+      <li><b>The audit chain can be rewritten as a whole.</b> Someone with write access to the database who edits an entry and recomputes every hash after it, and the chain’s head, is not detected by the chain alone. Keep the audit export somewhere that person cannot write, and compare.</li>
+      <li><b>Taking back after messages needs your take-back action.</b> If a change already sent an email or called another system (for example, the refund and its customer email), the built-in take back refuses it. Declare a take-back action in your app for such changes.</li>
+      <li><b>Built-in take back writes rows back directly.</b> It does not run your business rules. Where rules matter, declare a take-back action of your own.</li>
+      <li><b>Taking back needs other approvers.</b> Taking back a change that needed n approvals needs n approvers other than the person asking. A team with exactly n approvers cannot undo such a change.</li>
+      <li><b>Approver rights are per kind of record and per row, not yet per field.</b> Field-level rights for approvers are planned.</li>
+      <li><b>An approval cannot be withdrawn.</b> Once a suggestion has all its approvals, the approvers cannot stop it. With automatic apply off, do not press Apply and let it expire; once it is applied, take it back.</li>
+      <li><b>Ids are compared exactly.</b> “The author never approves their own” compares ids byte for byte. If your sign-in can give one person two spellings of an id, normalise it before it reaches Vetoable.</li>
+      <li><b>Side channels.</b> Timing, and a suggestion going out of date, can hint that data changed. We do not claim protection against these.</li>
+    </ul>
+  </section>
+
+  <section id="data">
+    <h2>Your data</h2>
+    <p>Vetoable is a library that runs inside your application. Proposed changes, approvals and the audit log are stored in your own database, in Vetoable’s own schema. There is no Vetoable cloud service, no telemetry and no call home. We have no access to your data.</p>
+    <p>If your agent uses a hosted AI model, that model sees what the agent reads. That is your choice of provider. Vetoable limits what the agent reads to what its profile and its user allow, and masks sensitive values.</p>
+  </section>
+
+  <section id="quality">
+    <h2>How we check our work</h2>
+    <ul class="checks">
+      <li>The design decisions are in the repository, each with its rules and limits. Every promise there is a test or a written limit.</li>
+      <li>The test suite runs on SQLite, PostgreSQL and SQL Server, the last two as real servers in containers, because the rules depend on the database.</li>
+      <li>Randomised, seeded sequences of actions look for cases a hand-written test would miss, and mutation checks confirm the tests notice when the code is broken.</li>
+      <li>A fix for a security issue comes with a test that fails without it.</li>
+    </ul>
+    <p>What we do not have yet: an external security audit or any certification. We will not claim either before it exists. Vetoable is a pre-release by one developer.</p>
+  </section>
+
+  <section id="report" class="anchor">
+    <h2>Reporting a vulnerability</h2>
+    <p>Please report a vulnerability privately, through GitHub’s private vulnerability reporting: <b>Security → Report a vulnerability</b> on the <a href="https://github.com/vetoable/vetoable/security/advisories/new">Vetoable repository</a>. There is no email address for vulnerability reports. Please never report a vulnerability in a public issue.</p>
+    <p>Helpful in a report: the version or commit, the database provider, a minimal model and action, and what an agent or a person could do that they should not.</p>
+    <ul class="checks">
+      <li>We answer within 5 working days.</li>
+      <li>Supported: the latest preview only.</li>
+    </ul>
+    <div class="actions" style="margin-top:28px"><a class="btn primary" href="https://github.com/vetoable/vetoable" data-event="repo-link">View the repository</a><a class="btn" href="index.html#security">Back to overview</a></div>
+  </section>
+</article>
+</main>
+
+<footer>
+  <div class="legal"><span>© 2026 Vetoable</span><span>No cookies. <a href="privacy.html">Privacy note</a></span><a href="index.html">Home</a></div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actions that send email, call another service or enqueue background jobs: Vetoable</title>
+<meta name="description" content="What Vetoable&#x27;s dry run takes back and what it cannot, and how to write an action that sends email, calls another service or enqueues a background job: plan it in the action, deliver it after apply. With a complete example.">
+<link rel="canonical" href="https://vetoable.dev/side-effects.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vetoable">
+<meta property="og:url" content="https://vetoable.dev/side-effects.html">
+<meta property="og:title" content="Actions that send email, call another service or enqueue background jobs: Vetoable">
+<meta property="og:description" content="What Vetoable&#x27;s dry run takes back and what it cannot, and how to write an action that sends email, calls another service or enqueues a background job: plan it in the action, deliver it after apply. With a complete example.">
+<meta property="og:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="A suggestion card in Vetoable inside Microsoft's eShop sample">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=launch7">
+<script src="site-config.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html" aria-label="Vetoable, home"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="26" fill="#b0106a"/><g transform="translate(15.6 26) scale(1.9)" fill="#fff"><path d="M0 11.5h12.5L22 28.7 15.6 40z"/><path d="M37.8 0h12.3L28.3 40H15.6z"/></g></svg><span>Veto<span class="able">able</span></span></a>
+    <nav class="menu" aria-label="Main">
+      <a href="index.html#how">How it works</a><a href="index.html#install">Install</a><a href="developers.html">For developers</a><a href="security.html">Security</a><a href="pro.html">Pro</a><a href="index.html#roadmap">Roadmap</a><a class="gh" href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+    </nav>
+    <details class="mnav">
+      <summary>Menu</summary>
+      <nav class="panel" aria-label="Main, small screens">
+        <a href="index.html">Home</a><a href="index.html#install">Install</a><a href="developers.html">For developers</a><a href="ai-setup-prompt.html">AI setup prompt</a><a href="side-effects.html">Actions with side effects</a><a href="eshop-trial.html">The eShop trial</a><a href="security.html">Security</a><a href="pro.html">Pro</a><a href="privacy.html">Privacy</a><a href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="band">
+<article class="doc dev">
+  <div class="draft" role="note"><b>Pre-release.</b> Vetoable 0.1.0-preview.1 is a pre-release by one developer. It is not for production yet.</div>
+  <p class="eyebrow">For developers</p>
+  <h1 style="font-size:clamp(32px,4.4vw,50px)">Actions that send email, call another service or enqueue background jobs</h1>
+  <p class="lede">An action is your own method, and Vetoable runs it twice: once as a dry run, to show people what it would do, and once at apply. A method that only writes rows needs nothing more. A method that also sends an email, calls another service or starts a job needs one decision from you: when that happens. This page says what the dry run takes back, what it cannot, and how to write such an action.</p>
+
+  <nav class="toc" aria-label="On this page"><b>On this page</b><ol>
+    <li><a href="#undo">What the dry run takes back, and what it does not</a></li><li><a href="#recipe">The recipe</a></li><li><a href="#example">A complete example</a></li><li><a href="#limits">Limits</a></li>
+  </ol></nav>
+
+  <section id="undo">
+    <h2>What the dry run takes back, and what it does not</h2>
+    <ul class="checks">
+      <li><b>Taken back: rows.</b> Everything the method writes through the run's own <code>DbContext</code> with <code>SaveChanges</code>. The dry run is a database transaction that is rolled back; Vetoable records what it would have written and nothing stays.</li>
+      <li><b>Stopped before it happens: connections.</b> While an action runs, in the dry run and at apply, its code cannot reach the network. A connection or a name lookup (<code>HttpClient</code>, <code>SmtpClient</code>, MailKit, gRPC, RabbitMQ, Service Bus, Redis, a raw socket) is stopped before any byte is sent. The run ends with a plain reason, for example &ldquo;Refund tried to reach smtp.example.com during a change. Send it through the outbox (outbox.Enqueue), which delivers only after approval.&rdquo;, and no suggestion is made.</li>
+      <li><b>Not taken back, and not seen in 0.1:</b> work the action hands off its own flow (a background queue, a hosted service, a timer without context), native network code, UDP sends without a connect, named pipes, files and started processes. A rollback takes back rows of the run&rsquo;s own transaction. It does not take back a job that was queued somewhere else or a file that was written, and those would happen in the dry run, before anyone approved.</li>
+    </ul>
+    <p>The guard is a net, not the way to write the action: the thread that tried to connect stays blocked until the application restarts, and after 4 of them Vetoable refuses new suggestions until a restart. Write the action so that nothing tries to leave. The analyzer warning <code>VET010</code> points at direct senders in action classes, and <code>vetoable init</code> makes it a build error. The full list of what is caught and what is not: <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">docs/limits.md</a>.</p>
+  </section>
+
+  <section id="recipe">
+    <h2>The recipe</h2>
+    <h3>1. Plan it in the action, deliver it after apply</h3>
+    <p>Take <code>IVetoableOutbox</code> (namespace <code>Vetoable</code>) in the constructor of the action's class and call <code>outbox.Enqueue(kind, description, payloadJson)</code> where you would have sent the email, called the service or queued the job.</p>
+    <ul class="checks">
+      <li>In the dry run the effect is only planned. People read its description on the card, under &ldquo;After it&rsquo;s applied&rdquo;, next to the rows that change.</li>
+      <li>At apply the planned effect is written in the same transaction as the data: both are kept, or neither.</li>
+      <li>After that transaction commits, Vetoable hands the effect to your <code>IVetoableEffectHandler</code> with the same <code>Kind</code>. The handler runs outside any run, so it may use the network: send the email, call the service, queue the job.</li>
+      <li><code>builder.Services.AddVetoableBackground&lt;YourContext&gt;()</code> is required. It is what delivers. Without it nothing is sent, startup warns, <code>/health</code> is degraded, and an applied change says &ldquo;Effects will not be sent: background delivery is off.&rdquo;</li>
+      <li>Delivery is at least once, in order within one change. A handler may get the same message twice; <code>message.Id</code> is the same both times, so use it as the key that makes a second delivery harmless. A handler that throws is tried again later, with a growing pause; after 8 attempts (the default, <code>VetoableBackgroundOptions.MaxAttempts</code>) Vetoable stops trying and records that.</li>
+    </ul>
+    <p>The same method still works when your own page calls it outside Vetoable. There <code>Enqueue</code> adds a row to your <code>DbContext</code>, your own <code>SaveChanges</code> saves it with your data, and it is delivered by the same background delivery. That is why the example calls <code>Enqueue</code> before <code>SaveChangesAsync</code>.</p>
+
+    <h3>2. Your app already has an outbox</h3>
+    <p>If your app writes an event row in the same transaction as the data and publishes it after commit, keep that. Join the transaction that is already open, write the event row inside the run, and publish from an effect handler. The steps and the code: <a href="https://github.com/vetoable/vetoable/blob/main/docs/recipes/app-outbox.md">Recipe: keep your outbox</a>.</p>
+
+    <h3>3. Last resort: skip it in the dry run</h3>
+    <p>For something the guards do not see and that cannot wait for a handler (a line in a local file, say), the action can ask which run it is in. Take <code>VetoableExecutionContext</code> (namespace <code>Vetoable.EntityFrameworkCore</code>) in the constructor; its <code>Mode</code> is <code>ExecutionMode.DryRun</code> in the dry run, <code>ExecutionMode.Apply</code> at apply and <code>ExecutionMode.Normal</code> when your own code calls the method outside Vetoable (<a href="https://github.com/vetoable/vetoable/blob/main/docs/reference/execution-context.md">reference</a>):</p>
+    <div class="codebox"><pre id="c1" tabindex="0">// Last resort, for something the guards do not see and that cannot wait for a handler: skip it in the dry run.
+// At apply this line runs before the commit, so it also happens when the suggestion ends out of date.
+if (run.Mode != ExecutionMode.DryRun)
+    await File.AppendAllTextAsync(&quot;price-changes.txt&quot;, $&quot;{product.Name}: {price}{Environment.NewLine}&quot;, ct);</pre><button type="button" class="copy" data-copy="c1" aria-describedby="c1-s">Copy</button><span class="sr" id="c1-s" role="status" aria-live="polite"></span></div>
+    <p>What it does not give you:</p>
+    <ul class="checks">
+      <li>At apply the line runs before the commit. If the data moved and the suggestion ends out of date, the transaction is rolled back and the side effect has happened anyway.</li>
+      <li>At apply the method runs once when nothing goes wrong. One runner applies a suggestion at a time: a second request, the background apply of <code>AddVetoableBackground</code> or another instance of your app that comes while it is being applied runs nothing. The method runs again only after an attempt that did not finish: it failed for a passing reason (a deadlock, a timeout) and is tried again, the request was cancelled, the app stopped in the middle, or the method was still running when its claim ran out (<code>ApplyLease</code>, 2 minutes by default). Its rows are kept once; what it did directly has happened each time (<a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md#approvals-and-apply">Limits</a>).</li>
+      <li>People do not see it on the card. Only planned effects are shown to approvers.</li>
+      <li>It does not make a direct send work: connections are stopped at apply too.</li>
+      <li>Use it only to skip something outside the database. If the two runs write different rows, the suggestion ends out of date and nothing is applied.</li>
+    </ul>
+    <p>Prefer step 1 wherever you can.</p>
+  </section>
+
+  <section id="example">
+    <h2>A complete example</h2>
+    <p>A small shop with one action: a price change that plans an email, a call to another service and a background job. It is the app in <a href="https://github.com/vetoable/vetoable/tree/main/samples/Examples/SideEffects"><code>samples/Examples/SideEffects</code></a> in the repository, and CI runs it with the commands below. People are signed in by the README&rsquo;s trial sign-in (<code>TrialSignIn.cs</code>, Development only): whoever names themselves in the header <code>X-Trial-User</code> is that person. A real app uses its own sign-in.</p>
+    <h3>Shop.cs: the model, the action and the three handlers</h3>
+    <div class="codebox"><pre id="c2" tabindex="0">using System.Text;
+using System.Text.Json;
+using System.Threading.Channels;
+using Microsoft.EntityFrameworkCore;
+using Vetoable;
+using Vetoable.EntityFrameworkCore;
+
+public sealed class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = &quot;&quot;;
+    public decimal Price { get; set; }
+}
+
+public sealed class ShopContext(DbContextOptions&lt;ShopContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Product&gt; Products =&gt; Set&lt;Product&gt;();
+}
+
+/// &lt;summary&gt;The action: it changes the price and plans three things for after the change is applied.&lt;/summary&gt;
+public sealed class CatalogService(ShopContext db, IVetoableOutbox outbox, VetoableExecutionContext run)
+{
+    [AgentAction(&quot;catalog.price&quot;, Label = &quot;Price&quot;, Category = ActionCategory.Money)]
+    public async Task ChangePrice(int productId, decimal price, string? reason = null, CancellationToken ct = default)
+    {
+        var product = await db.Products.SingleAsync(p =&gt; p.Id == productId, ct);
+        product.Price = price;
+
+        // Planned, not done: people read these three lines on the card, and the handlers below run only after the apply commits.
+        var payload = JsonSerializer.Serialize(new { productId, price });
+        outbox.Enqueue(&quot;email&quot;, $&quot;Email the shop team: {product.Name} now costs {price}&quot;, payload);
+        outbox.Enqueue(&quot;pricing-service&quot;, &quot;Tell the pricing service about the new price&quot;, payload);
+        outbox.Enqueue(&quot;job&quot;, &quot;Rebuild the search index for this product&quot;, payload);
+        await db.SaveChangesAsync(ct);
+
+        // Last resort, for something the guards do not see and that cannot wait for a handler: skip it in the dry run.
+        // At apply this line runs before the commit, so it also happens when the suggestion ends out of date.
+        if (run.Mode != ExecutionMode.DryRun)
+            await File.AppendAllTextAsync(&quot;price-changes.txt&quot;, $&quot;{product.Name}: {price}{Environment.NewLine}&quot;, ct);
+    }
+}
+
+/// &lt;summary&gt;An email. Put your SMTP client or mail API where the log line is.&lt;/summary&gt;
+public sealed class SendEmail(ILogger&lt;SendEmail&gt; log) : IVetoableEffectHandler
+{
+    public string Kind =&gt; &quot;email&quot;;
+
+    public Task HandleAsync(OutboxMessage message, CancellationToken ct)
+    {
+        log.LogInformation(&quot;EMAIL {Id}: {Text}&quot;, message.Id, message.Description);   // message.Id is the same on a second delivery
+        return Task.CompletedTask;
+    }
+}
+
+/// &lt;summary&gt;A call to another service. An exception here means &quot;not delivered&quot;: Vetoable tries again later.&lt;/summary&gt;
+public sealed class CallPricingService(IHttpClientFactory http, IConfiguration config) : IVetoableEffectHandler
+{
+    public string Kind =&gt; &quot;pricing-service&quot;;
+
+    public async Task HandleAsync(OutboxMessage message, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, config[&quot;PricingService:Url&quot;])
+        {
+            Content = new StringContent(message.PayloadJson, Encoding.UTF8, &quot;application/json&quot;),
+        };
+        request.Headers.Add(&quot;Idempotency-Key&quot;, message.Id);   // lets the other service drop a second delivery
+        using var response = await http.CreateClient().SendAsync(request, ct);
+        response.EnsureSuccessStatusCode();
+    }
+}
+
+/// &lt;summary&gt;A background job: the handler hands it to the app&#x27;s own queue, after the change is in the database.&lt;/summary&gt;
+public sealed class EnqueueJob(JobQueue jobs) : IVetoableEffectHandler
+{
+    public string Kind =&gt; &quot;job&quot;;
+
+    public Task HandleAsync(OutboxMessage message, CancellationToken ct) =&gt;
+        jobs.Channel.Writer.WriteAsync(message.PayloadJson, ct).AsTask();
+}
+
+/// &lt;summary&gt;The app&#x27;s own job queue and its worker (yours may be a job library).&lt;/summary&gt;
+public sealed class JobQueue
+{
+    public Channel&lt;string&gt; Channel { get; } = System.Threading.Channels.Channel.CreateUnbounded&lt;string&gt;();
+}
+
+public sealed class JobWorker(JobQueue jobs, ILogger&lt;JobWorker&gt; log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var job in jobs.Channel.Reader.ReadAllAsync(stoppingToken))
+            log.LogInformation(&quot;JOB rebuild search index: {Job}&quot;, job);
+    }
+}</pre><button type="button" class="copy" data-copy="c2" aria-describedby="c2-s">Copy</button><span class="sr" id="c2-s" role="status" aria-live="polite"></span></div>
+    <h3>Program.cs (the whole file)</h3>
+    <div class="codebox"><pre id="c3" tabindex="0">using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+using Vetoable;
+using Vetoable.AspNetCore;
+using Vetoable.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext&lt;ShopContext&gt;(o =&gt; o.UseSqlite(builder.Configuration.GetConnectionString(&quot;Shop&quot;)));
+
+builder.Services.AddScoped&lt;CatalogService&gt;();
+builder.Services.AddVetoable&lt;ShopContext&gt;(v =&gt; v.AddActions&lt;CatalogService&gt;());
+builder.Services.AddAuthorization(o =&gt; o.AddPolicy(&quot;vetoable:staff&quot;, p =&gt; p.RequireRole(&quot;staff&quot;)));
+
+// What delivers the planned effects after an applied change commits. Without AddVetoableBackground nothing is sent.
+builder.Services.AddSingleton&lt;IVetoableEffectHandler, SendEmail&gt;();
+builder.Services.AddSingleton&lt;IVetoableEffectHandler, CallPricingService&gt;();
+builder.Services.AddSingleton&lt;IVetoableEffectHandler, EnqueueJob&gt;();
+builder.Services.AddVetoableBackground&lt;ShopContext&gt;();
+
+// The app&#x27;s own pieces the handlers use.
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton&lt;JobQueue&gt;();
+builder.Services.AddHostedService&lt;JobWorker&gt;();
+
+builder.Services.AddAuthentication();   // always: app.UseAuthentication() needs it in every environment
+if (builder.Environment.IsDevelopment())   // the trial sign-in itself: never in production
+    builder.Services.AddAuthentication(&quot;trial&quot;).AddScheme&lt;AuthenticationSchemeOptions, TrialSignIn&gt;(&quot;trial&quot;, null);
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+    app.MapGet(&quot;/trial/{name}&quot;, (string name, HttpContext http) =&gt;
+    {
+        http.Response.Cookies.Append(&quot;trial-user&quot;, name);   // then open /vetoable in the same browser
+        return Results.Redirect(&quot;/vetoable&quot;);
+    });
+app.MapVetoable();          // the API, under /vetoable/
+app.MapVetoableConsole();   // the page people use: /vetoable
+
+// A stand-in for the other service, so the example runs alone: it logs what it receives.
+app.MapPost(&quot;/pricing-hook&quot;, async (HttpRequest request, ILogger&lt;Program&gt; log) =&gt;
+{
+    using var reader = new StreamReader(request.Body);
+    log.LogInformation(&quot;PRICING SERVICE received {Body} (key {Key})&quot;, await reader.ReadToEndAsync(), request.Headers[&quot;Idempotency-Key&quot;].ToString());
+    return Results.Ok();
+});
+
+using (var scope = app.Services.CreateScope())   // makes the tables and two products, once
+{
+    var db = scope.ServiceProvider.GetRequiredService&lt;ShopContext&gt;();
+    db.Database.EnsureCreated();
+    if (!db.Products.Any()) { db.Products.AddRange(new Product { Name = &quot;Mug&quot;, Price = 9 }, new Product { Name = &quot;Lamp&quot;, Price = 40 }); db.SaveChanges(); }
+}
+
+app.Run();</pre><button type="button" class="copy" data-copy="c3" aria-describedby="c3-s">Copy</button><span class="sr" id="c3-s" role="status" aria-live="polite"></span></div>
+    <h3>appsettings.json</h3>
+    <div class="codebox"><pre id="c4" tabindex="0">{
+  &quot;ConnectionStrings&quot;: { &quot;Shop&quot;: &quot;Data Source=shop.db&quot; },
+  &quot;Vetoable&quot;: { &quot;Approvers&quot;: [&quot;marcus&quot;, &quot;nora&quot;, &quot;jordan&quot;] },
+  &quot;PricingService&quot;: { &quot;Url&quot;: &quot;http://localhost:5178/pricing-hook&quot; }
+}</pre><button type="button" class="copy" data-copy="c4" aria-describedby="c4-s">Copy</button><span class="sr" id="c4-s" role="status" aria-live="polite"></span></div>
+    <h3>Run it</h3>
+    <p>From a clone of the repository:</p>
+    <div class="codebox"><pre id="c5" tabindex="0">cd samples/Examples/SideEffects
+dotnet run -- --environment Development --urls http://localhost:5178</pre><button type="button" class="copy" data-copy="c5" aria-describedby="c5-s">Copy</button><span class="sr" id="c5-s" role="status" aria-live="polite"></span></div>
+    <p>The <code>#</code> lines under a command show what it answers; <code>...</code> stands for the parts left out. A line such as <code>ID=&lt;the &quot;id&quot; in the answer above&gt;</code> is yours to fill in: put the value from that answer in place of the angle brackets. The commands are written for bash or zsh (on Windows: Git Bash or WSL). The Windows Command Prompt and PowerShell read a body in single quotes and a name such as <code>$ID</code> differently; <a href="https://github.com/vetoable/vetoable#your-first-approved-change-about-10-minutes">the README</a> shows the form that works there (the body in a file, <code>curl.exe</code>).</p>
+    <p>In a second terminal, ask for a new price as Priya:</p>
+    <div class="codebox"><pre id="c6" tabindex="0">curl -s -X POST http://localhost:5178/vetoable/changesets -H &quot;X-Trial-User: priya&quot; -H &quot;Content-Type: application/json&quot; -H &quot;X-Vetoable-Request: 1&quot; -d &#x27;{&quot;action&quot;:&quot;catalog.price&quot;,&quot;arguments&quot;:{&quot;productId&quot;:1,&quot;price&quot;:12}}&#x27;
+# {&quot;id&quot;:&quot;&lt;id&gt;&quot;,&quot;action&quot;:&quot;catalog.price&quot;,&quot;status&quot;:&quot;Pending&quot;,&quot;author&quot;:&quot;priya&quot;,&quot;initiator&quot;:&quot;Human&quot;,&quot;requiredApprovals&quot;:2,&quot;approvals&quot;:0, ...
+# ... &quot;effects&quot;:[{&quot;kind&quot;:&quot;email&quot;,&quot;text&quot;:&quot;Email the shop team: Mug now costs 12&quot;},{&quot;kind&quot;:&quot;pricing-service&quot;,&quot;text&quot;:&quot;Tell the pricing service about the new price&quot;},{&quot;kind&quot;:&quot;job&quot;,&quot;text&quot;:&quot;Rebuild the search index for this product&quot;}] ...</pre><button type="button" class="copy" data-copy="c6" aria-describedby="c6-s">Copy</button><span class="sr" id="c6-s" role="status" aria-live="polite"></span></div>
+    <p class="note">The answer lists the three planned effects. Nothing was sent: the app&rsquo;s log has no <code>EMAIL</code>, <code>PRICING SERVICE</code> or <code>JOB</code> line, and there is no file <code>price-changes.txt</code>.</p>
+    <p>A price is money, so two people approve, Marcus and Nora:</p>
+    <div class="codebox"><pre id="c7" tabindex="0">ID=&lt;the &quot;id&quot; in the answer above&gt;
+curl -s -X POST http://localhost:5178/vetoable/changesets/$ID/approve -H &quot;X-Trial-User: marcus&quot; -H &quot;X-Vetoable-Request: 1&quot;
+# ... &quot;status&quot;:&quot;Pending&quot; ... &quot;approvals&quot;:1 ...
+curl -s -X POST http://localhost:5178/vetoable/changesets/$ID/approve -H &quot;X-Trial-User: nora&quot; -H &quot;X-Vetoable-Request: 1&quot;
+# ... &quot;status&quot;:&quot;Applied&quot; ... &quot;approvals&quot;:2 ...</pre><button type="button" class="copy" data-copy="c7" aria-describedby="c7-s">Copy</button><span class="sr" id="c7-s" role="status" aria-live="polite"></span></div>
+    <p>Within about 2 seconds (the background delivery looks every 2 seconds, <code>VetoableBackgroundOptions.Interval</code>, and sends a suggestion&rsquo;s effects one after another in the same look) the app&rsquo;s log has the three deliveries, among the lines of EF Core (<code>&lt;id&gt;</code> is the suggestion&rsquo;s id without its dashes):</p>
+    <div class="codebox"><pre id="c8" tabindex="0">EMAIL &lt;id&gt;:0: Email the shop team: Mug now costs 12
+PRICING SERVICE received {&quot;productId&quot;:1,&quot;price&quot;:12} (key &lt;id&gt;:1)
+JOB rebuild search index: {&quot;productId&quot;:1,&quot;price&quot;:12}</pre><button type="button" class="copy" data-copy="c8" aria-describedby="c8-s">Copy</button><span class="sr" id="c8-s" role="status" aria-live="polite"></span></div>
+    <p class="note">The stand-in for the pricing service is the <code>/pricing-hook</code> route of the same app. <code>price-changes.txt</code> now has the line <code>Mug: 12</code>, written at apply, once: the request with the last approval applied the change, and the background apply of <code>AddVetoableBackground</code> does not start a second run beside it. The line would be there a second time only after an apply that did not finish, for example if the app had stopped in the middle of it and the change was applied after a restart. The three planned effects are written with the rows, so a second run cannot plan them again. That is the difference between step 1 and step 3.</p>
+    <p>A change that planned effects is not offered for take back: an email that was sent cannot be called back.</p>
+    <div class="codebox"><pre id="c9" tabindex="0">curl -s http://localhost:5178/vetoable/changesets/$ID -H &quot;X-Trial-User: nora&quot;
+# ... &quot;status&quot;:&quot;Applied&quot; ... &quot;canTakeBack&quot;:false ... &quot;noTakeBack&quot;:{&quot;code&quot;:&quot;messages-sent&quot; ...</pre><button type="button" class="copy" data-copy="c9" aria-describedby="c9-s">Copy</button><span class="sr" id="c9-s" role="status" aria-live="polite"></span></div>
+    <p>To let people take such a change back, name the action that does it: <code>[AgentAction(&quot;catalog.price&quot;, Undo = &quot;catalog.price-back&quot;)]</code>. Vetoable then suggests that action with the same arguments, and people approve it like any other.</p>
+  </section>
+
+  <section id="limits">
+    <h2>Limits</h2>
+    <ul class="checks">
+      <li>Jobs enqueued through a separate database connection (a job library that keeps its jobs in its own storage) are outside the dry run&rsquo;s transaction: its rollback does not remove them, so enqueue them from an effect handler. A new network connection is stopped by the guard; a write the guards do not see (a job store in a SQLite file of its own, work handed to another thread) stays (<a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md#the-network-guard">Limits</a>).</li>
+      <li>A handler is your code and runs after the commit. If it keeps failing, the change stays applied and the effect is not delivered; Vetoable records that after the last attempt.</li>
+      <li>An effect&rsquo;s text and payload are fixed when people approve. A handler should send what the message holds, not read the rows again and send something else.</li>
+    </ul>
+    <div class="actions" style="margin-top:24px"><a class="btn primary" href="developers.html">For developers</a><a class="btn" href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">Read the limits</a></div>
+  </section>
+</article>
+</main>
+
+
+<footer>
+  <div class="legal"><span>© 2026 Vetoable</span><span class="contact">We answer in writing, usually within one working day: <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a></span><span>No cookies.</span><a href="privacy.html">Privacy note</a><a href="developers.html">For developers</a><a href="index.html">Home</a></div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>

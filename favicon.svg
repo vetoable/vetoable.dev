@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Vetoable">
+  <rect x="0" y="0" width="128" height="128" rx="26" fill="#b0106a"/>
+  <g transform="translate(15.6 26.0) scale(1.9)">
+    <path d="M0 11.5h12.5L22 28.7 15.6 40z" fill="#ffffff"/>
+    <path d="M37.8 0h12.3L28.3 40H15.6z" fill="#ffffff"/>
+  </g>
+</svg>

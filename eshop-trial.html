@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>We let an AI agent change prices in Microsoft&#x27;s eShop reference app. Here is what it took to make that safe. | Vetoable</title>
+<meta name="description" content="One trial of Vetoable on Microsoft&#x27;s eShop reference app: an assistant suggests a price change, two people approve it, and what the trial broke on the way, from EF Core transactions to a message that left before anyone approved.">
+<link rel="canonical" href="https://vetoable.dev/eshop-trial.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Vetoable">
+<meta property="og:url" content="https://vetoable.dev/eshop-trial.html">
+<meta property="og:title" content="We let an AI agent change prices in Microsoft&#x27;s eShop reference app. Here is what it took to make that safe. | Vetoable">
+<meta property="og:description" content="One trial of Vetoable on Microsoft&#x27;s eShop reference app: an assistant suggests a price change, two people approve it, and what the trial broke on the way, from EF Core transactions to a message that left before anyone approved.">
+<meta property="og:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="A suggestion card in Vetoable inside Microsoft's eShop sample">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://vetoable.dev/media/eshop-poster.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css?v=launch7">
+<script src="site-config.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="index.html" aria-label="Vetoable, home"><svg class="mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false"><rect width="128" height="128" rx="26" fill="#b0106a"/><g transform="translate(15.6 26) scale(1.9)" fill="#fff"><path d="M0 11.5h12.5L22 28.7 15.6 40z"/><path d="M37.8 0h12.3L28.3 40H15.6z"/></g></svg><span>Veto<span class="able">able</span></span></a>
+    <nav class="menu" aria-label="Main">
+      <a href="index.html#how">How it works</a><a href="index.html#install">Install</a><a href="developers.html">For developers</a><a href="security.html">Security</a><a href="pro.html">Pro</a><a href="index.html#roadmap">Roadmap</a><a class="gh" href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+    </nav>
+    <details class="mnav">
+      <summary>Menu</summary>
+      <nav class="panel" aria-label="Main, small screens">
+        <a href="index.html">Home</a><a href="index.html#install">Install</a><a href="developers.html">For developers</a><a href="ai-setup-prompt.html">AI setup prompt</a><a href="side-effects.html">Actions with side effects</a><a href="eshop-trial.html">The eShop trial</a><a href="security.html">Security</a><a href="pro.html">Pro</a><a href="privacy.html">Privacy</a><a href="https://github.com/vetoable/vetoable" data-event="repo-link">GitHub</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main id="main" class="band">
+<article class="doc dev">
+  <div class="draft" role="note"><b>Pre-release.</b> Vetoable is a pre-release (0.1.0-preview.1) by one developer. It is not ready for production. This article describes one real trial and says plainly where the trial found problems.</div>
+  <p class="eyebrow">Article</p>
+  <h1 style="font-size:clamp(30px,4vw,46px)">We let an AI agent change prices in Microsoft&#x27;s eShop reference app. Here is what it took to make that safe.</h1>
+  <p class="byline">By the developer of Vetoable · Published <time>December 23, 2026</time></p>
+  <p>An assistant that answers questions is easy to trust. An assistant that can change your data is a different thing. If it can set a price, someone has to decide whether that price becomes real, and later someone has to be able to say who decided and why.</p>
+  <p>I wanted to test one idea on an app I did not write: let an assistant <em>propose</em> a change inside the app, run it through the app&#x27;s own business code without saving anything, show people what it would do, and apply it only after the right people approve. I picked Microsoft&#x27;s eShop reference app, because it is a real microservice-style codebase with an EF Core catalog, an event bus and an integration-event log, and because everyone in .NET can read it.</p>
+  <p>This is what happened.</p>
+  <h2>The scenario</h2>
+  <p>Priya works in the shop&#x27;s back office. The Adventurer GPS Watch (#99) is not selling and the warehouse is full. She opens the assistant in the corner of the shop page and types:</p>
+  <blockquote><p>The Adventurer GPS Watch isn&#x27;t selling — we have too much stock. Lower the price by 10% to sell more.</p></blockquote>
+  <p>The assistant reads the catalog and answers with one suggestion: <strong>Change price, Adventurer GPS Watch #99, $199.99 → $179.99.</strong> It cannot change anything itself. Nothing has been written yet.</p>
+  <p>Marcus sees a number on the bell in the app&#x27;s header. He opens the suggestion. The card shows the record by name, the field, before and after, Priya&#x27;s reason, and a line saying what would be sent when the change is applied: <em>Will notify: ProductPriceChanged</em>. That last line matters in eShop, where a price change also tells other services.</p>
+  <p>A price is money, so the suggestion needs two approvals. Marcus approves (1 of 2, waiting for Nora). Nora approves (2 of 2). The change is applied, and the shop page shows $179.99. Priya asked, so she could not approve her own request.</p>
+  <p>Afterwards the console has the whole story. History shows the decided suggestion, and the log, which is open only to people who may read the audit log, shows who asked, who approved and what was applied, with a check that says whether the log is intact. That check catches a partial edit; it cannot catch someone with write access to the database who rewrites the whole log consistently.</p>
+  <h2>What I added to eShop</h2>
+  <p>You mark the methods that people or the assistant may propose. From the README:</p>
+  <div class="codebox"><pre id="c1" tabindex="0">public sealed class CatalogService(ShopContext db)
+{
+    [AgentAction(&quot;catalog.price&quot;, Label = &quot;Price&quot;, Category = ActionCategory.Money)]
+    public async Task ChangePrice(int productId, decimal price, string? reason = null, CancellationToken ct = default)
+    {
+        var product = await db.Products.SingleAsync(p =&gt; p.Id == productId, ct);
+        product.Price = price;
+        await db.SaveChangesAsync(ct);
+    }
+}</pre><button type="button" class="copy" data-copy="c1" aria-describedby="c1-s">Copy</button><span class="sr" id="c1-s" role="status" aria-live="polite"></span></div>
+  <p>and register it:</p>
+  <div class="codebox"><pre id="c2" tabindex="0">builder.Services.AddScoped&lt;CatalogService&gt;();
+builder.Services.AddVetoable&lt;ShopContext&gt;(v =&gt; v.AddActions&lt;CatalogService&gt;());
+builder.Services.AddAuthorization(o =&gt; o.AddPolicy(&quot;vetoable:staff&quot;, p =&gt; p.RequireRole(&quot;staff&quot;)));
+
+var app = builder.Build();
+app.MapVetoable();          // the API, under /vetoable/
+app.MapVetoableConsole();   // the page people use: /vetoable</pre><button type="button" class="copy" data-copy="c2" aria-describedby="c2-s">Copy</button><span class="sr" id="c2-s" role="status" aria-live="polite"></span></div>
+  <p>and say who approves (user ids): add the <code>Vetoable</code> key to the <code>appsettings.json</code> the project already has, next to the keys that are there:</p>
+  <div class="codebox"><pre id="c3" tabindex="0">{
+  &quot;AllowedHosts&quot;: &quot;*&quot;,
+  &quot;Vetoable&quot;: { &quot;Approvers&quot;: [&quot;marcus&quot;, &quot;nora&quot;, &quot;jordan&quot;] }
+}</pre><button type="button" class="copy" data-copy="c3" aria-describedby="c3-s">Copy</button><span class="sr" id="c3-s" role="status" aria-live="polite"></span></div>
+  <p>The README lists three approvers for a reason: a price needs two approvals, and whoever asks for a take back cannot approve it, so a third person is needed.</p>
+  <p>That is the README&#x27;s quick start for a plain EF Core app. eShop needed more, and I want to be honest about how much. The numbers here are from the first trial, on 13 December 2026, with the library as it was that day. That trial branch changed 10 files, +113 / −4 lines. The count includes test roles for the trial and two diagnostic routes that are not part of any real setup. The first build, before anything worked, took +12 / −4 lines in 4 files. I have not counted again against the current library, so read these as what the first trial cost, not as what a setup costs today. The same branch later grew for the recorded walk-through (the assistant, the bell, trial users) and stands at 20 files, +299 / −7. I did not rewrite the product classes or the migrations; the library adds its own tables in its own schema.</p>
+  <h2>What a person sees, and what happens underneath</h2>
+  <ol>
+    <li><strong>Propose.</strong> The assistant calls your method. Vetoable runs it in a database transaction, records what it would write, and rolls the transaction back. Emails and webhooks go through an outbox and are only planned.</li>
+    <li><strong>Review.</strong> People read the change in business terms: records by name, fields, before and after, what will be sent.</li>
+    <li><strong>Approve.</strong> The approvals belong to exactly that change.</li>
+    <li><strong>Apply.</strong> After the last approval, Vetoable runs your method again and commits only if it writes exactly what was approved. If the data moved in between, the suggestion is marked <em>Out of date</em> and nothing is applied.</li>
+    <li><strong>Take back.</strong> An applied change can be taken back by a new suggestion that people approve. It does not overwrite a later edit.</li>
+  </ol>
+  <p>The assistant never sees what its user may not see, never approves, and gets refusals as plain business messages.</p>
+  <p>I should be clear about what I did and did not exercise. The walk-through above is the price change and the two approvals. It was recorded on the same trial branch after the fixes described below, with a model connected to the built-in assistant and trial users on localhost. The findings below come from the first trial, where no model was connected and suggestions and decisions went through the API. Take back is described in the README; it is not part of the price walk-through, so I am not claiming a recording of it.</p>
+  <h2>What the trial found</h2>
+  <p>A trial on someone else&#x27;s code is useful because it breaks things. Here is what broke.</p>
+  <p><strong>A column the library could not show.</strong> eShop&#x27;s catalog item has a pgvector <code>Embedding</code> column. At first that one column stopped the whole model, so even a stock change that never touches it could not be proposed. Today a value the library cannot show is left out of the model the assistant sees, shown to people as <code>(not shown: type Vector)</code>, and never compared. A change that touched such a value cannot be taken back automatically.</p>
+  <p><strong>The app&#x27;s own transaction.</strong> eShop opens its own transaction when it saves an event together with a catalog change. Inside Vetoable&#x27;s dry run, EF refuses a second transaction. The first trial showed this as a raw EF error. Now the run stops with a plain reason, and the docs include a recipe: join the transaction that is already open, write the event row inside it, and let Vetoable publish after the change is applied.</p>
+  <p><strong>A message that left before anyone approved.</strong> This was the one that mattered most. On an isolated RabbitMQ I temporarily added a direct call to the event bus inside an action. The database rolled back, as designed. The queue went from 0 to 1 messages anyway, before anybody had approved anything. A rollback protects your database; it does not call back a message already on a broker. The trial recorded this as a risk, and the library now stops network connections while an action runs and tells you to send things through its outbox instead. See the limits below for what that does and does not cover.</p>
+  <p><strong>A back door around the price rules.</strong> The built-in direct field edit let an agent change <code>Price</code> without running the app&#x27;s own price code, so the event never fired, and the approval rules differed from the price action&#x27;s. Direct edits are now opt-in per field and a direct edit of a money field gets two approvals as well. Direct edits are an app-wide decision you should make on purpose.</p>
+  <p><strong>Names and reasons.</strong> Cards said &quot;Catalog item 99&quot; and did not carry the asker&#x27;s reason. Records now show their name next to the key (&quot;Adventurer GPS Watch #99&quot;), and the reason reaches the card.</p>
+  <h2>Limits</h2>
+  <p>Vetoable decides which data changes become real. It does not do everything, and these are the limits I know of today.</p>
+  <ul>
+    <li><strong>Pre-release.</strong> 0.1.0-preview.1, one developer, not for production.</li>
+    <li><strong>The network guard is a guard, not a sandbox.</strong> While an action runs, connections and name lookups that go through managed code are stopped before they happen. It does not see work that an action hands off its own flow (a background queue, a hosted service), native network code such as librdkafka, UDP sends without a connect, named pipes, files, or started processes. Send everything outside through the outbox.</li>
+    <li><strong>A stopped thread stays stopped.</strong> The thread that tried to connect is parked until the application restarts. After four of them, Vetoable refuses new suggestions and <code>/health</code> reports degraded.</li>
+    <li><strong>Raw database access inside a run is refused:</strong> raw SQL, <code>ExecuteUpdate</code> and <code>ExecuteDelete</code>, Dapper, another <code>DbContext</code>. On PostgreSQL, a deliberately racing command on another connection is detected, not prevented.</li>
+    <li><strong>One database context at a time.</strong> Atomicity across several services or databases is not established. In eShop&#x27;s case I checked one service, not the whole system.</li>
+    <li><strong>An email that was sent cannot be called back.</strong> A change that sent messages can be taken back only if its action declares another action for that.</li>
+    <li><strong>The assistant&#x27;s limit</strong> is at most 5 suggestions per run and 20 per assistant per hour. The hourly count is kept in memory per process: it starts again on restart, and several processes each count their own.</li>
+    <li><strong>The audit log can be rewritten as a whole.</strong> The check catches a partial edit. Someone with write access to the database who rewrites the log consistently is not detected by the log alone; keep the export somewhere that person cannot write.</li>
+    <li><strong>What I did not test in eShop:</strong> the full Aspire setup, a second service receiving the event, MCP, and a real two-user sign-in (the trial used test roles on localhost). In the first trial no model was connected, and I did not click the approval buttons in the browser (decisions were sent through the API).</li>
+  </ul>
+  <p>The full list is in the repository&#x27;s limits page: <a href="https://github.com/vetoable/vetoable/blob/main/docs/limits.md">https://github.com/vetoable/vetoable/blob/main/docs/limits.md</a></p>
+  <h2>Why the order of things matters</h2>
+  <p>A gateway in front of an agent decides which tool it may call. That is useful, and it is a different question. A gateway sees a tool name and its arguments. It does not see what the tool will do to your data. Vetoable works one step later, inside your application: dry run through your own code, a business diff, approvals tied to that diff, and an audit log. They can sit together.</p>
+  <p>If you run an assistant against an EF Core app, the question I would put to your own code is the one the trial kept asking: <em>what leaves the process before a person has decided?</em></p>
+  <p>To see the whole loop without installing anything, the repository has a small demo shop. It runs without an API key:</p>
+  <div class="codebox"><pre id="c4" tabindex="0">git clone https://github.com/vetoable/vetoable.git
+cd vetoable/samples/NorthwindOps
+dotnet run -- --environment Development --urls http://localhost:5080</pre><button type="button" class="copy" data-copy="c4" aria-describedby="c4-s">Copy</button><span class="sr" id="c4-s" role="status" aria-live="polite"></span></div>
+  <p>The README&#x27;s &quot;Try it&quot; section has the two requests that follow: a refund asked for as Priya, approved as Marcus.</p>
+  <p>Code and docs: <a href="https://github.com/vetoable/vetoable">https://github.com/vetoable/vetoable</a>. How to write an action that sends email, calls another service or enqueues a background job: <a href="side-effects.html">https://vetoable.dev/side-effects.html</a>. The recipe for an app that keeps its own outbox, as eShop does: <a href="https://github.com/vetoable/vetoable/blob/main/docs/recipes/app-outbox.md">https://github.com/vetoable/vetoable/blob/main/docs/recipes/app-outbox.md</a>. Packages: <a href="https://www.nuget.org/packages/Vetoable.EntityFrameworkCore">https://www.nuget.org/packages/Vetoable.EntityFrameworkCore</a> (a pre-release, so install commands need <code>--prerelease</code>, for example <code>dotnet add package Vetoable.EntityFrameworkCore --prerelease</code>). The site is <a href="https://vetoable.dev">https://vetoable.dev</a>. I answer in writing at hello@vetoable.dev; questions and criticism are welcome, especially from people who run EF Core apps with an outbox.</p>
+</article>
+</main>
+
+
+<footer>
+  <div class="legal"><span>© 2026 Vetoable</span><span class="contact">We answer in writing, usually within one working day: <a href="mailto:hello@vetoable.dev">hello@vetoable.dev</a></span><span>No cookies.</span><a href="privacy.html">Privacy note</a><a href="developers.html">For developers</a><a href="index.html">Home</a></div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>
